@@ -13,6 +13,7 @@ const toolComponents = {
   sql: lazy(() => import('../tools/sql/SqlTool')),
   xml: lazy(() => import('../tools/xml/XmlTool')),
   hex: lazy(() => import('../tools/hex/HexTool')),
+  cron: lazy(() => import('../tools/cron/CronTool')),
 } satisfies Record<ToolId, ReturnType<typeof lazy>>;
 
 function themeIcon(preference: ThemePreference) {

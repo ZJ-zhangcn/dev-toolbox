@@ -11,6 +11,13 @@ async function waitForSuccess(page: Page) {
   await expect(page.locator('.status-bar')).toContainText('处理完成');
 }
 
+async function setCronExpression(page: Page, value: string) {
+  const input = page.locator('.cron-editor .cm-content');
+  await input.click();
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.keyboard.insertText(value);
+}
+
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('dev-toolbox:theme', 'light'));
 });
@@ -19,7 +26,11 @@ test('home console stays at the root, filters tools, and opens a workbench', asy
   await page.goto('/');
   await expect(page).not.toHaveURL(/#\/json$/);
   await expect(page.getByRole('heading', { name: '开发者工具箱', level: 1 })).toBeVisible();
-  await expect(page.locator('.tool-card')).toHaveCount(4);
+  await expect(page.locator('.tool-card')).toHaveCount(5);
+  await expect(page.getByRole('link', { name: '打开 GitHub 仓库' })).toHaveAttribute(
+    'href',
+    'https://github.com/ZJ-zhangcn/dev-toolbox',
+  );
 
   await page.keyboard.press('/');
   const homeSearch = page.getByRole('textbox', { name: '搜索工具控制台' });
@@ -41,6 +52,44 @@ test('home console stays at the root, filters tools, and opens a workbench', asy
 
   await expect(page).toHaveURL(/#\/hex$/);
   await expect(page.getByRole('heading', { name: 'Hex 与字符编码' })).toBeVisible();
+
+  await page.getByRole('link', { name: '返回 Dev Toolbox 首页' }).click();
+  const aliasSearch = page.getByRole('textbox', { name: '搜索工具控制台' });
+  await aliasSearch.fill('corn表达式');
+  await expect(page.locator('.tool-card')).toHaveCount(1);
+  await aliasSearch.press('Enter');
+  await expect(page).toHaveURL(/#\/cron$/);
+  await expect(page.getByRole('heading', { name: 'Cron 表达式', level: 1 })).toBeVisible();
+});
+
+test('Cron parses schedules, previews timezones, and reports field errors', async ({ page }) => {
+  await page.goto('/#/cron');
+  await expect(page.getByRole('heading', { name: 'Cron 表达式', level: 1 })).toBeVisible();
+
+  await page.getByRole('button', { name: '工作日 09:00' }).click();
+  await expect(page.locator('.cron-summary-callout')).toContainText('每周一至周五 09:00 执行。');
+  await expect(page.locator('.cron-field')).toHaveCount(5);
+  await expect(page.locator('.cron-run-list li')).toHaveCount(5);
+
+  await page.getByLabel('时区').selectOption('utc');
+  await expect(page.locator('.cron-next-panel')).toContainText('UTC');
+  await expect(page.locator('.cron-run-list li')).toHaveCount(5);
+
+  await setCronExpression(page, '*/10 * * * * *');
+  await expect(page.getByText('结果已过期')).toBeVisible();
+  await page.keyboard.press('ControlOrMeta+Enter');
+  await expect(page.locator('.cron-summary-callout')).toContainText('每 10 秒执行一次。');
+  await expect(page.locator('.cron-field')).toHaveCount(6);
+  await expect(page.getByText('6 字段 · 含秒')).toBeVisible();
+
+  await setCronExpression(page, '61 * * * *');
+  await page.getByRole('button', { name: '解析并预览' }).click();
+  const alert = page.getByRole('alert');
+  await expect(alert).toContainText('超出范围 0-59');
+  await expect(alert).toContainText('字段：分钟');
+
+  const storage = await page.evaluate(() => JSON.stringify({ ...localStorage }));
+  expect(storage).not.toContain('61 * * * *');
 });
 test('JSON preserves large integers, duplicate keys, and never stores content', async ({ page }) => {
   const requests = new Set<string>();

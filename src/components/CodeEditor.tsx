@@ -8,7 +8,7 @@ import { EditorView, placeholder } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import type { SqlDialect } from '../tools/sql/sqlTransform';
 
-export type EditorLanguage = 'json' | 'sql' | 'xml' | 'hex' | 'text';
+export type EditorLanguage = 'json' | 'sql' | 'xml' | 'hex' | 'cron' | 'text';
 
 interface CodeEditorProps {
   value: string;
@@ -177,6 +177,18 @@ const xmlLanguage = StreamLanguage.define<XmlStreamState>({
   },
 });
 
+const cronLanguage = StreamLanguage.define({
+  token(stream) {
+    if (stream.match(/^\s+/)) return null;
+    if (stream.match(/^@[A-Za-z]+/)) return 'meta';
+    if (stream.match(/^[*?]/)) return 'operator';
+    if (stream.match(/^[0-9]+/)) return 'number';
+    if (stream.match(/^[A-Za-z]+/)) return 'keyword';
+    if (stream.match(/^[,\-/]/)) return 'punctuation';
+    stream.next();
+    return 'invalid';
+  },
+});
 const toolboxHighlightStyle = HighlightStyle.define([
   { tag: [tags.keyword, tags.controlKeyword, tags.definitionKeyword, tags.tagName], color: 'var(--syntax-keyword)', fontWeight: '650' },
   { tag: [tags.string, tags.special(tags.string)], color: 'var(--syntax-string)' },
@@ -275,6 +287,7 @@ function languageExtension(language: EditorLanguage, dialect: SqlDialect = 'stan
   }
   if (language === 'xml') return xmlLanguage;
   if (language === 'hex') return hexLanguage;
+  if (language === 'cron') return cronLanguage;
   return [];
 }
 

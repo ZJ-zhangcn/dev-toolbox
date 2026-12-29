@@ -3,7 +3,7 @@
 ## Source of truth
 - Status: Active
 - Date: 2026-12-29
-- Product surfaces: browser-based developer toolbox with a console home and four focused workspaces, served as a static GitHub Pages site.
+- Product surfaces: browser-based developer toolbox with a console home and five focused workspaces (JSON, SQL, XML, Hex/charset, and Cron), served as a static GitHub Pages site.
 - Evidence reviewed: product brief, open-source references, browser constraints, and repository state before implementation.
 
 ## Brand
@@ -12,17 +12,18 @@
 - Avoid: generic purple gradients, glassmorphism, neon glow, oversized rounded cards, decorative emoji, and gratuitous motion.
 
 ## Product goals
-- Goals: make JSON, SQL, XML, and Hex/charset conversion fast, safe, and pleasant to use every day.
+- Goals: make JSON, SQL, XML, Hex/charset conversion, and Cron schedule analysis fast, safe, and pleasant to use every day.
 - Non-goals: accounts, cloud sync, history, file upload, server-side processing, offline installation, and runtime plugins.
 - Success signals: a first-time visitor can identify and run a tool in seconds; repeated users can switch tools and execute with the keyboard.
 
 ## Personas and jobs
-- Primary persona: a developer working on a desktop browser who frequently inspects structured text and byte encodings.
-- Jobs: format or minify text without corrupting data; understand errors at a precise location; copy the result confidently.
+- Primary persona: a developer working on a desktop browser who frequently inspects structured text, byte encodings, and scheduled jobs.
+- Jobs: format or minify text without corrupting data; understand errors at a precise location; inspect future Cron runs; copy the result confidently.
 
 ## Information architecture
-- Persistent tool navigation with JSON, SQL, XML, and Hex/charset workspaces.
-- Hash routes: `#/json`, `#/sql`, `#/xml`, `#/hex`.
+- Persistent tool navigation with JSON, SQL, XML, Hex/charset, and Cron workspaces.
+- Hash routes: `#/json`, `#/sql`, `#/xml`, `#/hex`, `#/cron`.
+- The console header provides a direct GitHub repository link without leaving the static-site model.
 - Command search is available from every workspace through `Ctrl/Cmd+K`.
 - Each workspace's primary action runs with `Ctrl/Cmd+Enter`; the shortcut is inactive while a dialog is open.
 
@@ -43,8 +44,10 @@
 - Motion: 120ms micro-feedback, 180ms state changes, 240ms overlays; smooth deceleration, no bounce.
 
 ## Components
-- Console home: full-width header, centered search hero, filter chips, and four tool cards with restrained hover elevation.\n- App shell: sidebar at desktop, icon rail at medium widths, top switcher on mobile.
+- Console home: full-width header, GitHub repository link, centered search hero, filter chips, and five tool cards with restrained hover elevation.
+- App shell: sidebar at desktop, icon rail at medium widths, top switcher on mobile.
 - Workbench: options bar, paired input/output editors, status strip, primary and secondary actions.
+- Cron workbench: compact expression editor, preset strip, schedule summary, field breakdown, and timezone-aware upcoming run list.
 - Editor: CodeMirror 6 with shared theme, language highlighting, read-only mode, search, and focus styling.
 - Controls: button, segmented control, select, switch, icon button, badge, inline error, command dialog, toast-free copy feedback.
 - Every component documents hover, focus-visible, pressed, disabled, loading, success, error, and stale states through tokens.
@@ -58,8 +61,9 @@
 ## Responsive behavior
 - `>= 1024px`: 224px navigation sidebar and split workbench.
 - `769–1023px`: 72px icon rail.
-- `<= 768px`: top mobile header and horizontally arranged tool tabs.
-- `< 960px`: input/output become tabs rather than side-by-side panels.
+- `<= 768px`: top mobile header and horizontally arranged tool tabs; console cards collapse to one column.
+- `< 960px`: input/output become tabs rather than side-by-side panels; Cron result panels stack.
+- Console tool grid: 5 columns above 1180px, 3 columns at 1081–1180px, 2 columns at 769–1080px, 1 column at 768px and below.
 - Editors must never cause page-level horizontal overflow.
 
 ## Interaction states
@@ -72,14 +76,14 @@
 
 ## Content voice
 - Direct, calm, concise Chinese with familiar technical terms.
-- Buttons use verbs: 格式化, 压缩, 转换, 复制结果, 清空.
+- Buttons use verbs: 格式化, 压缩, 转换, 解析并预览, 复制, 清空.
 - Errors state what failed and where, without blame or filler.
 
 ## Implementation constraints
 - React, TypeScript, Vite, CodeMirror 6, CSS custom properties, no pre-styled component framework.
 - Static output with relative asset URLs and hash routing for GitHub Pages.
 - No external runtime requests, analytics, CDN assets, or input persistence.
-- Visual regression baselines cover 1440×900 light/dark and 390×844 mobile.
+- Visual regression baselines cover 1440×900 light/dark and 390×844 mobile for the console home and tool workspaces.
 
 ## Open questions
 - None blocking the first release.

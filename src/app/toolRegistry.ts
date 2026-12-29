@@ -1,4 +1,4 @@
-import { Binary, Braces, CodeXml, Database } from 'lucide-react';
+import { Binary, Braces, CalendarClock, CodeXml, Database } from 'lucide-react';
 import type { ToolDefinition, ToolId } from './types';
 
 export const tools: ToolDefinition[] = [
@@ -61,6 +61,21 @@ export const tools: ToolDefinition[] = [
     navHint: 'Hex · GBK · GB18030',
     icon: Binary,
     loader: () => import('../tools/hex/HexTool'),
+  },
+  {
+    id: 'cron',
+    path: '#/cron',
+    category: '时间',
+    title: 'Cron 表达式',
+    description: '解析标准 Cron 表达式，生成自然语言说明与未来执行时间。支持 5 字段和 6 字段。',
+    keywords: ['cron', 'crontab', 'corn', '定时', '定时任务', '调度', 'schedule', '表达式', '时间'],
+    aliases: ['cron表达式', 'corn表达式', 'crontab', '定时任务', 'cron解析', 'cron生成', 'shijian', 'dingren'],
+    accepts: 'Cron 表达式',
+    produces: '执行说明与时间预览',
+    navLabel: 'Cron',
+    navHint: '解析 · 预览 · 校验',
+    icon: CalendarClock,
+    loader: () => import('../tools/cron/CronTool'),
   },
 ];
 

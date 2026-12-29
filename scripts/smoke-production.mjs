@@ -25,6 +25,7 @@ const routes = [
   ['#/sql', 'SQL 工作台'],
   ['#/xml', 'XML 工作台'],
   ['#/hex', 'Hex 与字符编码'],
+  ['#/cron', 'Cron 表达式'],
 ];
 
 let browser;
@@ -48,9 +49,17 @@ try {
     throw new Error(`Production root unexpectedly redirected to: ${page.url()}`);
   }
 
+  const cardCount = await page.locator('.tool-card').count();
+  if (cardCount !== 5) throw new Error(`Unexpected production tool card count: ${cardCount}`);
+
+  const repoHref = await page.getByRole('link', { name: '打开 GitHub 仓库' }).getAttribute('href');
+  if (repoHref !== 'https://github.com/ZJ-zhangcn/dev-toolbox') {
+    throw new Error(`Unexpected production repository link: ${repoHref}`);
+  }
+
   for (const [route, heading] of routes) {
     await page.goto(`${baseUrl}/${route}`, { waitUntil: 'networkidle' });
-    await page.getByRole('heading', { name: heading }).waitFor();
+    await page.getByRole('heading', { name: heading, level: 1 }).waitFor();
   }
 
   await page.goto(`${baseUrl}/#/hex`, { waitUntil: 'networkidle' });
@@ -60,6 +69,15 @@ try {
   const hexOutput = await page.locator('.editor-panel--output .cm-content').innerText();
 
   if (hexOutput !== '中文') throw new Error(`Unexpected production Hex output: ${hexOutput}`);
+
+  await page.goto(`${baseUrl}/#/cron`, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: '工作日 09:00' }).click();
+  await page.locator('.status-bar').getByText('解析完成').waitFor();
+  const cronSummary = await page.locator('.cron-summary-callout').innerText();
+
+  if (!cronSummary.includes('每周一至周五 09:00 执行。')) {
+    throw new Error(`Unexpected production Cron output: ${cronSummary}`);
+  }
 
   await page.goto(`${baseUrl}/#/xml`, { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: '示例' }).click();

@@ -1,5 +1,18 @@
 import { expect, test, type Page } from '@playwright/test';
 
+async function prepareCron(page: Page, theme: 'light' | 'dark') {
+  await page.addInitScript((value) => {
+    localStorage.setItem('dev-toolbox:theme', value);
+    localStorage.setItem('dev-toolbox:cron-timezone', JSON.stringify('utc'));
+    localStorage.setItem('dev-toolbox:cron-count', JSON.stringify(5));
+  }, theme);
+  await page.clock.install({ time: new Date('2026-12-29T10:00:00.000Z') });
+  await page.goto('/#/cron');
+  await page.evaluate(() => document.fonts.ready);
+  await page.getByRole('button', { name: '工作日 09:00' }).click();
+  await expect(page.locator('.status-bar')).toContainText('解析完成');
+  await page.evaluate(() => document.fonts.ready);
+}
 async function prepareJson(page: Page, theme: 'light' | 'dark') {
   await page.addInitScript((value) => localStorage.setItem('dev-toolbox:theme', value), theme);
   await page.goto('/#/json');
@@ -111,4 +124,23 @@ test('Home console light mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await prepareHome(page, 'light');
   await expect(page).toHaveScreenshot('home-mobile.png');
+});
+
+test('Cron workbench light desktop', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await prepareCron(page, 'light');
+  await expect(page).toHaveScreenshot('cron-light.png');
+});
+
+test('Cron workbench dark desktop', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await prepareCron(page, 'dark');
+  await expect(page).toHaveScreenshot('cron-dark.png');
+});
+
+test('Cron workbench light mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await prepareCron(page, 'light');
+  await page.locator('.cron-result-grid').scrollIntoViewIfNeeded();
+  await expect(page).toHaveScreenshot('cron-mobile.png');
 });

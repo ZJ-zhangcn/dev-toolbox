@@ -1,12 +1,12 @@
 import type { ComponentType } from 'react';
 import type { LucideIcon } from 'lucide-react';
 
-export type ToolId = 'json' | 'sql' | 'xml' | 'hex';
+export type ToolId = 'json' | 'sql' | 'xml' | 'hex' | 'cron';
 
 export interface ToolDefinition {
   id: ToolId;
   path: `#/${ToolId}`;
-  category: '数据' | '编码';
+  category: '数据' | '编码' | '时间';
   title: string;
   description: string;
   keywords: string[];
