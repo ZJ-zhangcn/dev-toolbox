@@ -1,0 +1,68 @@
+import { Braces, Database, Binary } from 'lucide-react';
+import type { ToolDefinition, ToolId } from './types';
+
+export const tools: ToolDefinition[] = [
+  {
+    id: 'json',
+    path: '#/json',
+    category: '数据',
+    title: 'JSON 工作台',
+    description: '严格校验、格式化与压缩，完整保留原始数字和重复键。',
+    keywords: ['json', '格式化', '压缩', '校验', 'beautify', 'minify', 'validate'],
+    aliases: ['json格式化', 'json压缩', 'json校验', 'js', 'geshihua', 'yasuo'],
+    accepts: 'JSON 文本',
+    produces: '格式化或压缩结果',
+    icon: Braces,
+    loader: () => import('../tools/json/JsonTool'),
+  },
+  {
+    id: 'sql',
+    path: '#/sql',
+    category: '数据',
+    title: 'SQL 工作台',
+    description: '按方言美化或安全压缩 SQL，保护字符串、标识符与提示注释。',
+    keywords: ['sql', 'mysql', 'postgresql', 'postgres', '格式化', '压缩', 'minify'],
+    aliases: ['sql格式化', 'sql美化', 'sql压缩', '数据库', 'shujuku', 'geshihua'],
+    accepts: 'SQL 脚本',
+    produces: '格式化或压缩 SQL',
+    icon: Database,
+    loader: () => import('../tools/sql/SqlTool'),
+  },
+  {
+    id: 'hex',
+    path: '#/hex',
+    category: '编码',
+    title: 'Hex 与字符编码',
+    description: '在文本与字节之间双向转换，支持 UTF-8、GBK 和 GB18030。',
+    keywords: ['hex', 'gbk', 'gb18030', 'utf-8', 'utf8', '编码', '解码', '十六进制', '乱码'],
+    aliases: ['hex转gbk', 'gbk转hex', '十六进制转换', '编码转换', 'bianma', 'shiliujinzhi'],
+    accepts: 'Hex 字节或文本',
+    produces: '文本或 Hex 字节',
+    icon: Binary,
+    loader: () => import('../tools/hex/HexTool'),
+  },
+];
+
+export function getTool(id: ToolId): ToolDefinition {
+  return tools.find((tool) => tool.id === id) ?? tools[0];
+}
+
+export function searchTools(query: string): ToolDefinition[] {
+  const normalized = query.trim().toLowerCase();
+  if (!normalized) return tools;
+
+  return tools
+    .map((tool) => {
+      const names = [tool.title, tool.id, ...tool.keywords, ...tool.aliases].map((value) => value.toLowerCase());
+      let score = 0;
+      names.forEach((name, index) => {
+        if (name === normalized) score = Math.max(score, 100 - index * 0.01);
+        else if (name.startsWith(normalized)) score = Math.max(score, 80 - index * 0.01);
+        else if (name.includes(normalized)) score = Math.max(score, 50 - index * 0.01);
+      });
+      return { tool, score };
+    })
+    .filter(({ score }) => score > 0)
+    .sort((left, right) => right.score - left.score)
+    .map(({ tool }) => tool);
+}

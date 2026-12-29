@@ -1,0 +1,53 @@
+import { spawn } from 'node:child_process';
+import { chromium } from '@playwright/test';
+
+const port = 4175;
+const baseUrl = `http://127.0.0.1:${port}`;
+const server = spawn(process.execPath, ['node_modules/vite/bin/vite.js', 'preview', '--host', '127.0.0.1', '--port', String(port), '--bypass-lock'], {
+  stdio: 'ignore',
+});
+
+async function waitForServer() {
+  for (let attempt = 0; attempt < 60; attempt += 1) {
+    try {
+      const response = await fetch(baseUrl);
+      if (response.ok) return;
+    } catch {
+      // Server is still starting.
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  throw new Error('Production preview did not start in time');
+}
+
+let browser;
+try {
+  await waitForServer();
+  browser = await chromium.launch({ channel: process.env.CI ? undefined : 'msedge', headless: true });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const errors = [];
+  const origins = new Set();
+
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('request', (request) => origins.add(new URL(request.url()).origin));
+
+  await page.goto(`${baseUrl}/#/hex`, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: '示例' }).click();
+  await page.getByRole('button', { name: '解码为文本' }).click();
+  await page.locator('.status-bar').getByText('处理完成').waitFor();
+  const output = await page.locator('.editor-panel--output .cm-content').innerText();
+
+  if (output !== '中文') throw new Error(`Unexpected production output: ${output}`);
+  if (errors.length > 0) throw new Error(`Production console errors:\n${errors.join('\n')}`);
+  if (origins.size !== 1 || !origins.has(baseUrl)) {
+    throw new Error(`Unexpected production request origins: ${[...origins].join(', ')}`);
+  }
+
+  console.log('Production smoke test passed.');
+} finally {
+  await browser?.close();
+  server.kill();
+}
