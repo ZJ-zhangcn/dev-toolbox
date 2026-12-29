@@ -33,6 +33,14 @@ export interface SqlWorkerRequest extends WorkerRequestBase {
   removeComments: boolean;
 }
 
+export interface XmlWorkerRequest extends WorkerRequestBase {
+  kind: 'xml';
+  action: 'format' | 'minify';
+  input: string;
+  indent: 2 | 4;
+  removeComments: boolean;
+}
+
 export interface HexWorkerRequest extends WorkerRequestBase {
   kind: 'hex';
   action: 'decode' | 'encode';
@@ -42,7 +50,7 @@ export interface HexWorkerRequest extends WorkerRequestBase {
   separator: HexSeparator;
 }
 
-export type ToolWorkerRequest = JsonWorkerRequest | SqlWorkerRequest | HexWorkerRequest;
+export type ToolWorkerRequest = JsonWorkerRequest | SqlWorkerRequest | XmlWorkerRequest | HexWorkerRequest;
 
 export interface WorkerSuccess extends WorkerResponseBase {
   ok: true;

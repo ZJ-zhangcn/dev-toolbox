@@ -10,6 +10,7 @@ import { IconButton, Kbd } from '../components/Controls';
 const toolComponents = {
   json: lazy(() => import('../tools/json/JsonTool')),
   sql: lazy(() => import('../tools/sql/SqlTool')),
+  xml: lazy(() => import('../tools/xml/XmlTool')),
   hex: lazy(() => import('../tools/hex/HexTool')),
 } satisfies Record<ToolId, ReturnType<typeof lazy>>;
 
@@ -78,7 +79,7 @@ export default function App() {
                 </span>
                 <span className="sidebar-link__copy">
                   <strong>{tool.title.replace(' 工作台', '')}</strong>
-                  <span>{tool.id === 'json' ? '格式化 · 压缩 · 校验' : tool.id === 'sql' ? '方言格式化 · 安全压缩' : 'Hex · GBK · GB18030'}</span>
+                  <span>{tool.navHint}</span>
                 </span>
               </a>
             );
@@ -138,7 +139,7 @@ export default function App() {
                 aria-current={tool.id === toolId ? 'page' : undefined}
               >
                 <Icon className="icon" aria-hidden="true" />
-                {tool.id === 'json' ? 'JSON' : tool.id === 'sql' ? 'SQL' : 'Hex / 编码'}
+                {tool.navLabel}
               </a>
             );
           })}

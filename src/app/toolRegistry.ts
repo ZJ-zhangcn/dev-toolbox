@@ -1,4 +1,4 @@
-import { Braces, Database, Binary } from 'lucide-react';
+import { Binary, Braces, CodeXml, Database } from 'lucide-react';
 import type { ToolDefinition, ToolId } from './types';
 
 export const tools: ToolDefinition[] = [
@@ -12,6 +12,8 @@ export const tools: ToolDefinition[] = [
     aliases: ['json格式化', 'json压缩', 'json校验', 'js', 'geshihua', 'yasuo'],
     accepts: 'JSON 文本',
     produces: '格式化或压缩结果',
+    navLabel: 'JSON',
+    navHint: '格式化 · 压缩 · 校验',
     icon: Braces,
     loader: () => import('../tools/json/JsonTool'),
   },
@@ -25,8 +27,25 @@ export const tools: ToolDefinition[] = [
     aliases: ['sql格式化', 'sql美化', 'sql压缩', '数据库', 'shujuku', 'geshihua'],
     accepts: 'SQL 脚本',
     produces: '格式化或压缩 SQL',
+    navLabel: 'SQL',
+    navHint: '方言格式化 · 安全压缩',
     icon: Database,
     loader: () => import('../tools/sql/SqlTool'),
+  },
+  {
+    id: 'xml',
+    path: '#/xml',
+    category: '数据',
+    title: 'XML 工作台',
+    description: '严格校验、格式化与安全压缩，保留文本、CDATA、处理指令和 DOCTYPE。',
+    keywords: ['xml', '格式化', '压缩', '美化', '校验', 'beautify', 'minify', 'validate'],
+    aliases: ['xml格式化', 'xml压缩', 'xml美化', 'xml校验', '可扩展标记语言', '标记语言', 'geshihua', 'yasuo'],
+    accepts: 'XML 文档',
+    produces: '格式化或压缩结果',
+    navLabel: 'XML',
+    navHint: '格式化 · 压缩 · 校验',
+    icon: CodeXml,
+    loader: () => import('../tools/xml/XmlTool'),
   },
   {
     id: 'hex',
@@ -38,6 +57,8 @@ export const tools: ToolDefinition[] = [
     aliases: ['hex转gbk', 'gbk转hex', '十六进制转换', '编码转换', 'bianma', 'shiliujinzhi'],
     accepts: 'Hex 字节或文本',
     produces: '文本或 Hex 字节',
+    navLabel: 'Hex / 编码',
+    navHint: 'Hex · GBK · GB18030',
     icon: Binary,
     loader: () => import('../tools/hex/HexTool'),
   },

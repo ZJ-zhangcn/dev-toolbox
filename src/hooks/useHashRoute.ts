@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ToolId } from '../app/types';
 
 function parseHash(): ToolId {
-  const match = window.location.hash.match(/^#\/(json|sql|hex)(?:\/|$)/);
+  const match = window.location.hash.match(/^#\/(json|sql|xml|hex)(?:\/|$)/);
   return (match?.[1] as ToolId | undefined) ?? 'json';
 }
 

@@ -12,7 +12,7 @@
 - Avoid: generic purple gradients, glassmorphism, neon glow, oversized rounded cards, decorative emoji, and gratuitous motion.
 
 ## Product goals
-- Goals: make JSON, SQL, and Hex/charset conversion fast, safe, and pleasant to use every day.
+- Goals: make JSON, SQL, XML, and Hex/charset conversion fast, safe, and pleasant to use every day.
 - Non-goals: accounts, cloud sync, history, file upload, server-side processing, offline installation, and runtime plugins.
 - Success signals: a first-time visitor can identify and run a tool in seconds; repeated users can switch tools and execute with the keyboard.
 
@@ -21,8 +21,8 @@
 - Jobs: format or minify text without corrupting data; understand errors at a precise location; copy the result confidently.
 
 ## Information architecture
-- Persistent tool navigation with JSON, SQL, and Hex/charset workspaces.
-- Hash routes: `#/json`, `#/sql`, `#/hex`.
+- Persistent tool navigation with JSON, SQL, XML, and Hex/charset workspaces.
+- Hash routes: `#/json`, `#/sql`, `#/xml`, `#/hex`.
 - Command search is available from every workspace through `Ctrl/Cmd+K`.
 - Each workspace's primary action runs with `Ctrl/Cmd+Enter`; the shortcut is inactive while a dialog is open.
 

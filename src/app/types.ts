@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react';
 import type { LucideIcon } from 'lucide-react';
 
-export type ToolId = 'json' | 'sql' | 'hex';
+export type ToolId = 'json' | 'sql' | 'xml' | 'hex';
 
 export interface ToolDefinition {
   id: ToolId;
@@ -13,6 +13,8 @@ export interface ToolDefinition {
   aliases: string[];
   accepts: string;
   produces: string;
+  navLabel: string;
+  navHint: string;
   icon: LucideIcon;
   loader: () => Promise<{ default: ComponentType }>;
 }

@@ -41,7 +41,7 @@ function CommandDialogContent({ onOpenChange, onSelect }: Omit<CommandPalettePro
               setQuery(event.target.value);
               setActiveIndex(0);
             }}
-            placeholder="搜索 JSON、SQL、GBK、编码转换…"
+            placeholder="搜索 JSON、SQL、XML、GBK、编码转换…"
             aria-label="搜索工具"
             aria-controls="tool-search-results"
             aria-activedescendant={results[activeIndex] ? `tool-option-${results[activeIndex].id}` : undefined}

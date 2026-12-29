@@ -20,6 +20,13 @@ async function waitForServer() {
   throw new Error('Production preview did not start in time');
 }
 
+const routes = [
+  ['#/json', 'JSON 工作台'],
+  ['#/sql', 'SQL 工作台'],
+  ['#/xml', 'XML 工作台'],
+  ['#/hex', 'Hex 与字符编码'],
+];
+
 let browser;
 try {
   await waitForServer();
@@ -34,13 +41,29 @@ try {
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('request', (request) => origins.add(new URL(request.url()).origin));
 
+  for (const [route, heading] of routes) {
+    await page.goto(`${baseUrl}/${route}`, { waitUntil: 'networkidle' });
+    await page.getByRole('heading', { name: heading }).waitFor();
+  }
+
   await page.goto(`${baseUrl}/#/hex`, { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: '示例' }).click();
   await page.getByRole('button', { name: '解码为文本' }).click();
   await page.locator('.status-bar').getByText('处理完成').waitFor();
-  const output = await page.locator('.editor-panel--output .cm-content').innerText();
+  const hexOutput = await page.locator('.editor-panel--output .cm-content').innerText();
 
-  if (output !== '中文') throw new Error(`Unexpected production output: ${output}`);
+  if (hexOutput !== '中文') throw new Error(`Unexpected production Hex output: ${hexOutput}`);
+
+  await page.goto(`${baseUrl}/#/xml`, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: '示例' }).click();
+  await page.getByRole('button', { name: '格式化 XML' }).click();
+  await page.locator('.status-bar').getByText('处理完成').waitFor();
+  const xmlOutput = await page.locator('.editor-panel--output .cm-content').innerText();
+
+  if (!xmlOutput.includes('<order id="ORD-2026-0042"') || !xmlOutput.includes('<![CDATA[')) {
+    throw new Error(`Unexpected production XML output: ${xmlOutput}`);
+  }
+
   if (errors.length > 0) throw new Error(`Production console errors:\n${errors.join('\n')}`);
   if (origins.size !== 1 || !origins.has(baseUrl)) {
     throw new Error(`Unexpected production request origins: ${[...origins].join(', ')}`);

@@ -103,6 +103,49 @@ test('Hex converts GBK in both directions and rejects malformed input', async ({
   await expect(page.getByRole('alert')).toContainText('无法按 GBK 解码');
 });
 
+test('XML formats, minifies, protects CDATA, and reports structural errors', async ({ page }) => {
+  await page.goto('/#/xml');
+  const secret = 'private-xml-token';
+  const source = `<?xml version="1.0" encoding="UTF-8"?><!-- note --><root><item id="1">value ${secret}</item><raw><![CDATA[a < b]]></raw></root>`;
+  await setInput(page, source);
+  await page.getByRole('button', { name: '格式化 XML' }).click();
+  await waitForSuccess(page);
+
+  const output = page.locator('.editor-panel--output .cm-content');
+  const formatted = await output.innerText();
+  expect(formatted.split('\n')).toEqual([
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<!-- note -->',
+    '<root>',
+    `  <item id="1">value ${secret}</item>`,
+    '  <raw><![CDATA[a < b]]></raw>',
+    '</root>',
+  ]);
+
+  const storage = await page.evaluate(() => JSON.stringify({ ...localStorage }));
+  expect(storage).not.toContain(secret);
+
+  await page.getByRole('button', { name: '压缩 XML' }).click();
+  await waitForSuccess(page);
+  await expect(output).toHaveText(
+    '<?xml version="1.0" encoding="UTF-8"?><root><item id="1">value private-xml-token</item><raw><![CDATA[a < b]]></raw></root>',
+  );
+
+  await page.getByRole('switch', { name: '压缩时移除注释' }).click();
+  await expect(page.getByText('结果已过期')).toBeVisible();
+  await page.getByRole('button', { name: '压缩 XML' }).click();
+  await waitForSuccess(page);
+  await expect(output).toHaveText(
+    '<?xml version="1.0" encoding="UTF-8"?><!-- note --><root><item id="1">value private-xml-token</item><raw><![CDATA[a < b]]></raw></root>',
+  );
+
+  await page.getByRole('radio', { name: '4 空格' }).click();
+  await setInput(page, '<root><item></root>');
+  await page.getByRole('button', { name: '格式化 XML' }).click();
+  await expect(page.getByRole('alert')).toContainText('不匹配');
+  await expect(page.getByRole('alert')).toContainText('第 1 行，第 13 列');
+});
+
 test('command palette finds tools by Chinese aliases and keyboard navigation', async ({ page }) => {
   await page.goto('/#/json');
   await page.keyboard.press('ControlOrMeta+K');
@@ -112,6 +155,14 @@ test('command palette finds tools by Chinese aliases and keyboard navigation', a
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/#\/hex$/);
   await expect(page.getByRole('heading', { name: 'Hex 与字符编码' })).toBeVisible();
+
+  await page.keyboard.press('ControlOrMeta+K');
+  const xmlSearch = page.getByRole('textbox', { name: '搜索工具' });
+  await expect(xmlSearch).toBeFocused();
+  await xmlSearch.fill('xml压缩');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/#\/xml$/);
+  await expect(page.getByRole('heading', { name: 'XML 工作台' })).toBeVisible();
 });
 
 test('Ctrl/Cmd+Enter runs the primary action and stays inactive behind search', async ({ page }) => {
@@ -134,6 +185,12 @@ test('Ctrl/Cmd+Enter runs the primary action and stays inactive behind search', 
   await page.keyboard.press('ControlOrMeta+Enter');
   await waitForSuccess(page);
   await expect(page.locator('.editor-panel--output .cm-content')).toContainText('SELECT');
+
+  await page.goto('/#/xml');
+  await setInput(page, '<root><item/></root>');
+  await page.keyboard.press('ControlOrMeta+Enter');
+  await waitForSuccess(page);
+  await expect(page.locator('.editor-panel--output .cm-content')).toContainText('<item/>');
 
   await page.goto('/#/hex');
   await setInput(page, 'D6 D0 CE C4');

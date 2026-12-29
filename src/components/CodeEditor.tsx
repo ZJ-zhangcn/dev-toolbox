@@ -8,7 +8,7 @@ import { EditorView, placeholder } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import type { SqlDialect } from '../tools/sql/sqlTransform';
 
-export type EditorLanguage = 'json' | 'sql' | 'hex' | 'text';
+export type EditorLanguage = 'json' | 'sql' | 'xml' | 'hex' | 'text';
 
 interface CodeEditorProps {
   value: string;
@@ -32,8 +32,153 @@ const hexLanguage = StreamLanguage.define({
   },
 });
 
+interface XmlStreamState {
+  mode: 'text' | 'tag' | 'comment' | 'cdata' | 'pi' | 'doctype';
+  expectTagName: boolean;
+  quote: '"' | "'" | null;
+  doctypeBrackets: number;
+}
+
+const xmlNameStreamPattern = /^[\p{L}_:][\p{L}\p{N}\p{M}._:-]*/u;
+
+const xmlLanguage = StreamLanguage.define<XmlStreamState>({
+  startState: () => ({ mode: 'text', expectTagName: false, quote: null, doctypeBrackets: 0 }),
+  token(stream, state) {
+    if (state.mode === 'comment') {
+      if (stream.skipTo('-->')) {
+        stream.match('-->');
+        state.mode = 'text';
+      } else {
+        stream.skipToEnd();
+      }
+      return 'comment';
+    }
+
+    if (state.mode === 'cdata') {
+      if (stream.skipTo(']]>')) {
+        stream.match(']]>');
+        state.mode = 'text';
+      } else {
+        stream.skipToEnd();
+      }
+      return 'string';
+    }
+
+    if (state.mode === 'pi') {
+      if (stream.skipTo('?>')) {
+        stream.match('?>');
+        state.mode = 'text';
+      } else {
+        stream.skipToEnd();
+      }
+      return 'meta';
+    }
+
+    if (state.mode === 'doctype') {
+      if (state.quote) {
+        const quote = state.quote;
+        while (!stream.eol()) {
+          if (stream.next() === quote) {
+            state.quote = null;
+            break;
+          }
+        }
+        return 'string';
+      }
+      if (stream.match('[')) {
+        state.doctypeBrackets += 1;
+        return 'meta';
+      }
+      if (stream.match(']')) {
+        state.doctypeBrackets = Math.max(0, state.doctypeBrackets - 1);
+        return 'meta';
+      }
+      if (stream.match('>')) {
+        if (state.doctypeBrackets === 0) state.mode = 'text';
+        return 'meta';
+      }
+      const quote = stream.peek();
+      if (quote === '"' || quote === "'") {
+        stream.next();
+        state.quote = quote;
+        return 'string';
+      }
+      if (stream.match(/^[^"'[\]>]+/)) return 'meta';
+      stream.next();
+      return 'meta';
+    }
+
+    if (state.mode === 'tag') {
+      if (state.quote) {
+        const quote = state.quote;
+        while (!stream.eol()) {
+          if (stream.next() === quote) {
+            state.quote = null;
+            break;
+          }
+        }
+        return 'string';
+      }
+      if (stream.match(/^\s+/)) return null;
+      if (stream.match(/^\/?>/)) {
+        state.mode = 'text';
+        state.expectTagName = false;
+        return 'punctuation';
+      }
+      if (stream.match(/^=/)) return 'operator';
+      const quote = stream.peek();
+      if (quote === '"' || quote === "'") {
+        stream.next();
+        state.quote = quote;
+        return 'string';
+      }
+      if (stream.match(xmlNameStreamPattern)) {
+        if (state.expectTagName) {
+          state.expectTagName = false;
+          return 'tag';
+        }
+        return 'attribute';
+      }
+      stream.next();
+      return 'punctuation';
+    }
+
+    if (stream.match('<!--')) {
+      state.mode = 'comment';
+      return 'comment';
+    }
+    if (stream.match('<![CDATA[')) {
+      state.mode = 'cdata';
+      return 'string';
+    }
+    if (stream.match('<?')) {
+      state.mode = 'pi';
+      return 'meta';
+    }
+    if (stream.match('<!DOCTYPE')) {
+      state.mode = 'doctype';
+      state.doctypeBrackets = 0;
+      return 'meta';
+    }
+    if (stream.match('</')) {
+      state.mode = 'tag';
+      state.expectTagName = true;
+      return 'punctuation';
+    }
+    if (stream.match('<')) {
+      state.mode = 'tag';
+      state.expectTagName = true;
+      return 'punctuation';
+    }
+    if (stream.match(/^&[^;\s<&]+;/)) return 'atom';
+    if (stream.match(/^[^<&]+/)) return null;
+    stream.next();
+    return null;
+  },
+});
+
 const toolboxHighlightStyle = HighlightStyle.define([
-  { tag: [tags.keyword, tags.controlKeyword, tags.definitionKeyword], color: 'var(--syntax-keyword)', fontWeight: '650' },
+  { tag: [tags.keyword, tags.controlKeyword, tags.definitionKeyword, tags.tagName], color: 'var(--syntax-keyword)', fontWeight: '650' },
   { tag: [tags.string, tags.special(tags.string)], color: 'var(--syntax-string)' },
   { tag: [tags.number, tags.integer, tags.float], color: 'var(--syntax-number)' },
   { tag: [tags.bool, tags.null, tags.atom], color: 'var(--syntax-atom)' },
@@ -128,6 +273,7 @@ function languageExtension(language: EditorLanguage, dialect: SqlDialect = 'stan
     const sqlDialect = dialect === 'mysql' ? MySQL : dialect === 'postgresql' ? PostgreSQL : StandardSQL;
     return sql({ dialect: sqlDialect });
   }
+  if (language === 'xml') return xmlLanguage;
   if (language === 'hex') return hexLanguage;
   return [];
 }
