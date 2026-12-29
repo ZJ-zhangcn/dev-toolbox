@@ -3,7 +3,7 @@
 ## Source of truth
 - Status: Active
 - Date: 2026-12-29
-- Product surfaces: browser-based developer toolbox served as a static GitHub Pages site.
+- Product surfaces: browser-based developer toolbox with a console home and four focused workspaces, served as a static GitHub Pages site.
 - Evidence reviewed: product brief, open-source references, browser constraints, and repository state before implementation.
 
 ## Brand
@@ -43,7 +43,7 @@
 - Motion: 120ms micro-feedback, 180ms state changes, 240ms overlays; smooth deceleration, no bounce.
 
 ## Components
-- App shell: sidebar at desktop, icon rail at medium widths, top switcher on mobile.
+- Console home: full-width header, centered search hero, filter chips, and four tool cards with restrained hover elevation.\n- App shell: sidebar at desktop, icon rail at medium widths, top switcher on mobile.
 - Workbench: options bar, paired input/output editors, status strip, primary and secondary actions.
 - Editor: CodeMirror 6 with shared theme, language highlighting, read-only mode, search, and focus styling.
 - Controls: button, segmented control, select, switch, icon button, badge, inline error, command dialog, toast-free copy feedback.
@@ -68,7 +68,7 @@
 - Success: result panel receives focus-visible status and copy action; no blocking toast.
 - Error: inline error strip with message and line/column or byte offset; no partial output.
 - Stale: old result remains visible with a clear “input changed” badge until rerun.
-- Empty: actions that require input are disabled.
+- Empty: actions that require input are disabled; console search shows a clear-filter recovery action when no tools match.
 
 ## Content voice
 - Direct, calm, concise Chinese with familiar technical terms.

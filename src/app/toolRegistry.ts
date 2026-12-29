@@ -74,7 +74,7 @@ export function searchTools(query: string): ToolDefinition[] {
 
   return tools
     .map((tool) => {
-      const names = [tool.title, tool.id, ...tool.keywords, ...tool.aliases].map((value) => value.toLowerCase());
+      const names = [tool.title, tool.id, tool.category, tool.description, tool.navHint, ...tool.keywords, ...tool.aliases].map((value) => value.toLowerCase());
       let score = 0;
       names.forEach((name, index) => {
         if (name === normalized) score = Math.max(score, 100 - index * 0.01);

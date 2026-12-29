@@ -15,6 +15,33 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('dev-toolbox:theme', 'light'));
 });
 
+test('home console stays at the root, filters tools, and opens a workbench', async ({ page }) => {
+  await page.goto('/');
+  await expect(page).not.toHaveURL(/#\/json$/);
+  await expect(page.getByRole('heading', { name: '开发者工具箱', level: 1 })).toBeVisible();
+  await expect(page.locator('.tool-card')).toHaveCount(4);
+
+  await page.keyboard.press('/');
+  const homeSearch = page.getByRole('textbox', { name: '搜索工具控制台' });
+  await expect(homeSearch).toBeFocused();
+  await page.keyboard.type('xml压缩');
+  await expect(page.locator('.tool-card')).toHaveCount(1);
+  await expect(page.getByRole('link', { name: /XML 工作台/ })).toBeVisible();
+  await page.keyboard.press('Enter');
+
+  await expect(page).toHaveURL(/#\/xml$/);
+  await expect(page.getByRole('heading', { name: 'XML 工作台' })).toBeVisible();
+
+  await page.getByRole('link', { name: '返回 Dev Toolbox 首页' }).click();
+  await expect(page.getByRole('heading', { name: '开发者工具箱', level: 1 })).toBeVisible();
+  await page.getByRole('button', { name: /^字符编码/ }).click();
+  await expect(page.locator('.tool-card')).toHaveCount(1);
+  await expect(page.getByRole('link', { name: /Hex 与字符编码/ })).toBeVisible();
+  await page.getByRole('link', { name: /Hex 与字符编码/ }).click();
+
+  await expect(page).toHaveURL(/#\/hex$/);
+  await expect(page.getByRole('heading', { name: 'Hex 与字符编码' })).toBeVisible();
+});
 test('JSON preserves large integers, duplicate keys, and never stores content', async ({ page }) => {
   const requests = new Set<string>();
   page.on('request', (request) => requests.add(new URL(request.url()).origin));
@@ -101,6 +128,27 @@ test('Hex converts GBK in both directions and rejects malformed input', async ({
   await setInput(page, '81');
   await page.getByRole('button', { name: '解码为文本' }).click();
   await expect(page.getByRole('alert')).toContainText('无法按 GBK 解码');
+});
+
+test('Hex decode suggests the declared GBK encoding and re-decodes in one click', async ({ page }) => {
+  await page.goto('/#/hex');
+  await page.getByLabel('字符编码').selectOption('utf-8');
+  const source =
+    '3c3f786d6c2076657273696f6e3d22312e302220656e636f64696e673d2247424b223f3e3c726f6f743ed6d0cec4c4dac8dd3c2f726f6f743e';
+  await setInput(page, source);
+  await page.getByRole('button', { name: '解码为文本' }).click();
+
+  const alert = page.getByRole('alert');
+  await expect(alert).toContainText('字节序列无法按 UTF-8 解码');
+  await expect(alert).toContainText('XML 声明 encoding="GBK"');
+
+  await page.getByRole('button', { name: '改用 GBK 解码' }).click();
+  await waitForSuccess(page);
+  await expect(page.getByLabel('字符编码')).toHaveValue('gbk');
+  await expect(page.locator('.editor-panel--output .cm-content')).toHaveText(
+    '<?xml version="1.0" encoding="GBK"?><root>中文内容</root>',
+  );
+  expect(await page.evaluate(() => localStorage.getItem('dev-toolbox:hex-charset'))).toBe(JSON.stringify('gbk'));
 });
 
 test('XML formats, minifies, protects CDATA, and reports structural errors', async ({ page }) => {

@@ -1,5 +1,5 @@
 import iconv from 'iconv-lite';
-import { TransformError } from '../../lib/errors';
+import { TransformError, type ErrorAction } from '../../lib/errors';
 
 export type TextCharset = 'utf-8' | 'gbk' | 'gb18030';
 export type HexSeparator = 'none' | 'space' | 'newline';
@@ -161,8 +161,92 @@ function isStructurallyValid(bytes: Uint8Array, offset: number, length: number, 
   );
 }
 
+const charsetLabels: Record<TextCharset, string> = {
+  'utf-8': 'UTF-8',
+  gbk: 'GBK',
+  gb18030: 'GB18030',
+};
+
+const declarationScanLimit = 1024;
+const xmlEncodingPattern = /<\?xml\b[^>]*?\bencoding\s*=\s*["']([A-Za-z0-9._-]+)["']/i;
+const metaCharsetPattern = /<meta\b[^>]*?\bcharset\s*=\s*["']?\s*([A-Za-z0-9._-]+)/i;
+
+interface DeclaredEncoding {
+  name: string;
+  source: 'xml' | 'meta';
+}
+
+interface CharsetSuggestion {
+  charset: TextCharset;
+  reason: 'declaration' | 'validation';
+}
+
 function decoderLabel(charset: TextCharset): string {
   return charset === 'utf-8' ? 'utf-8' : charset;
+}
+
+function charsetLabel(charset: TextCharset): string {
+  return charsetLabels[charset];
+}
+
+function normalizeCharsetName(name: string): TextCharset | undefined {
+  const normalized = name.trim().toLowerCase().replace(/_/g, '-');
+  if (normalized === 'utf-8' || normalized === 'utf8') return 'utf-8';
+  if (
+    normalized === 'gbk' ||
+    normalized === 'gb2312' ||
+    normalized === 'gb-2312' ||
+    normalized === 'cp936' ||
+    normalized === 'x-gbk'
+  ) {
+    return 'gbk';
+  }
+  if (normalized === 'gb18030' || normalized === 'gb-18030') return 'gb18030';
+  return undefined;
+}
+
+function detectDeclaredEncoding(bytes: Uint8Array): DeclaredEncoding | undefined {
+  const limit = Math.min(bytes.length, declarationScanLimit);
+  let head = '';
+  for (let index = 0; index < limit; index += 1) head += String.fromCharCode(bytes[index]);
+
+  const xml = xmlEncodingPattern.exec(head);
+  if (xml) return { name: xml[1], source: 'xml' };
+
+  const meta = metaCharsetPattern.exec(head);
+  if (meta) return { name: meta[1], source: 'meta' };
+
+  return undefined;
+}
+
+function declaredEncodingLabel(declared: DeclaredEncoding): string {
+  return declared.source === 'xml'
+    ? `XML 声明 encoding="${declared.name}"`
+    : `HTML meta charset="${declared.name}"`;
+}
+
+function canDecode(bytes: Uint8Array, charset: TextCharset): boolean {
+  return locateDecodeFailure(bytes, charset) === undefined;
+}
+
+function detectCharsetSuggestion(
+  bytes: Uint8Array,
+  current: TextCharset,
+  declared: DeclaredEncoding | undefined,
+): CharsetSuggestion | undefined {
+  if (declared) {
+    const declaredCharset = normalizeCharsetName(declared.name);
+    if (!declaredCharset) return undefined;
+    if (declaredCharset !== current && canDecode(bytes, declaredCharset)) {
+      return { charset: declaredCharset, reason: 'declaration' };
+    }
+    return undefined;
+  }
+
+  const candidates: TextCharset[] =
+    current === 'utf-8' ? ['gbk', 'gb18030'] : current === 'gbk' ? ['utf-8', 'gb18030'] : ['utf-8', 'gbk'];
+  const match = candidates.find((candidate) => canDecode(bytes, candidate));
+  return match ? { charset: match, reason: 'validation' } : undefined;
 }
 
 function locateDecodeFailure(bytes: Uint8Array, charset: TextCharset): number | undefined {
@@ -189,7 +273,33 @@ function locateDecodeFailure(bytes: Uint8Array, charset: TextCharset): number | 
 function decodeBytes(bytes: Uint8Array, charset: TextCharset): string {
   const invalidOffset = locateDecodeFailure(bytes, charset);
   if (invalidOffset !== undefined) {
-    throw new TransformError(`字节序列无法按 ${charset.toUpperCase()} 解码`, { offset: invalidOffset });
+    const declared = detectDeclaredEncoding(bytes);
+    const suggestion = detectCharsetSuggestion(bytes, charset, declared);
+    let hint: string | undefined;
+    let action: ErrorAction | undefined;
+
+    if (suggestion) {
+      hint =
+        suggestion.reason === 'declaration' && declared
+          ? declaredEncodingLabel(declared)
+          : `整段字节按 ${charsetLabel(suggestion.charset)} 可完整解码`;
+      action = {
+        kind: 'charset',
+        value: suggestion.charset,
+        label: `改用 ${charsetLabel(suggestion.charset)} 解码`,
+      };
+    } else if (declared) {
+      const supported = normalizeCharsetName(declared.name) !== undefined;
+      hint = supported
+        ? `${declaredEncodingLabel(declared)}，但字节与该声明不一致`
+        : `${declaredEncodingLabel(declared)}，当前仅支持 UTF-8、GBK、GB18030`;
+    }
+
+    throw new TransformError(
+      `字节序列无法按 ${charsetLabel(charset)} 解码`,
+      { offset: invalidOffset },
+      { hint, action },
+    );
   }
   return new TextDecoder(decoderLabel(charset), { fatal: true }).decode(bytes);
 }

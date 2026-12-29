@@ -65,6 +65,71 @@ describe('Hex and charset transform', () => {
     expect(() => decodeHexInput('80', 'gb18030')).toThrow(TransformError);
   });
 
+  it('suggests the XML-declared charset when decoding fails', () => {
+    const xml = '<?xml version="1.0" encoding="GBK"?><root>中文</root>';
+    const hex = encodeTextInput(xml, 'gbk', { separator: 'none' });
+    let failure: TransformError | undefined;
+    try {
+      decodeHexInput(hex, 'utf-8');
+    } catch (error) {
+      failure = error as TransformError;
+    }
+    expect(failure).toBeInstanceOf(TransformError);
+    expect(failure?.message).toBe('字节序列无法按 UTF-8 解码');
+    expect(failure?.offset).toBe(xml.indexOf('中'));
+    expect(failure?.hint).toBe('XML 声明 encoding="GBK"');
+    expect(failure?.action).toEqual({ kind: 'charset', value: 'gbk', label: '改用 GBK 解码' });
+  });
+
+  it('suggests a candidate charset from strict decoding when no declaration exists', () => {
+    let failure: TransformError | undefined;
+    try {
+      decodeHexInput('D6 D0 CE C4', 'utf-8');
+    } catch (error) {
+      failure = error as TransformError;
+    }
+    expect(failure?.offset).toBe(0);
+    expect(failure?.hint).toBe('整段字节按 GBK 可完整解码');
+    expect(failure?.action).toEqual({ kind: 'charset', value: 'gbk', label: '改用 GBK 解码' });
+  });
+
+  it('suggests GB18030 when four-byte sequences fail under GBK', () => {
+    const hex = encodeTextInput('中文😀', 'gb18030', { separator: 'space' });
+    let failure: TransformError | undefined;
+    try {
+      decodeHexInput(hex, 'gbk');
+    } catch (error) {
+      failure = error as TransformError;
+    }
+    expect(failure?.action).toEqual({ kind: 'charset', value: 'gb18030', label: '改用 GB18030 解码' });
+  });
+
+  it('reads HTML meta charset declarations', () => {
+    const html = '<meta charset="gbk"><p>中文</p>';
+    const hex = encodeTextInput(html, 'gbk', { separator: 'space' });
+    let failure: TransformError | undefined;
+    try {
+      decodeHexInput(hex, 'utf-8');
+    } catch (error) {
+      failure = error as TransformError;
+    }
+    expect(failure?.hint).toBe('HTML meta charset="gbk"');
+    expect(failure?.action?.value).toBe('gbk');
+  });
+
+  it('does not guess a charset when the declaration names an unsupported encoding', () => {
+    const xml = '<?xml version="1.0" encoding="Big5"?><root>中文</root>';
+    const hex = encodeTextInput(xml, 'gbk', { separator: 'space' });
+    let failure: TransformError | undefined;
+    try {
+      decodeHexInput(hex, 'utf-8');
+    } catch (error) {
+      failure = error as TransformError;
+    }
+    expect(failure?.action).toBeUndefined();
+    expect(failure?.hint).toBe('XML 声明 encoding="Big5"，当前仅支持 UTF-8、GBK、GB18030');
+  });
+
   it('rejects characters that the target charset cannot represent', () => {
     expect(() => encodeTextInput('中文😀', 'gbk')).toThrow('无法表示');
     expect(() => encodeTextInput('\ud800', 'utf-8')).toThrow('孤立代理项');

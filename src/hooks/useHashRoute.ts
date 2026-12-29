@@ -1,26 +1,25 @@
 import { useEffect, useState } from 'react';
 import type { ToolId } from '../app/types';
 
-function parseHash(): ToolId {
+export type HashRoute = ToolId | 'home';
+
+function parseHash(): HashRoute {
   const match = window.location.hash.match(/^#\/(json|sql|xml|hex)(?:\/|$)/);
-  return (match?.[1] as ToolId | undefined) ?? 'json';
+  return (match?.[1] as ToolId | undefined) ?? 'home';
 }
 
 export function useHashRoute() {
-  const [toolId, setToolId] = useState<ToolId>(parseHash);
+  const [route, setRoute] = useState<HashRoute>(parseHash);
 
   useEffect(() => {
-    const handleHashChange = () => setToolId(parseHash());
+    const handleHashChange = () => setRoute(parseHash());
     window.addEventListener('hashchange', handleHashChange);
-    if (!window.location.hash) {
-      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#/json`);
-    }
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
-  const navigate = (next: ToolId) => {
-    window.location.hash = `/${next}`;
+  const navigate = (next: HashRoute) => {
+    window.location.hash = next === 'home' ? '/' : `/${next}`;
   };
 
-  return { toolId, navigate };
+  return { route, navigate };
 }

@@ -41,6 +41,13 @@ try {
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('request', (request) => origins.add(new URL(request.url()).origin));
 
+  await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+  await page.getByRole('heading', { name: '开发者工具箱', level: 1 }).waitFor();
+  await page.getByRole('textbox', { name: '搜索工具控制台' }).waitFor();
+  if (new URL(page.url()).hash) {
+    throw new Error(`Production root unexpectedly redirected to: ${page.url()}`);
+  }
+
   for (const [route, heading] of routes) {
     await page.goto(`${baseUrl}/${route}`, { waitUntil: 'networkidle' });
     await page.getByRole('heading', { name: heading }).waitFor();

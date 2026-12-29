@@ -33,6 +33,7 @@ interface WorkbenchProps {
   outputPlaceholder: string;
   status: TaskStatus;
   error?: SerializedError;
+  errorAction?: ReactNode;
   meta?: WorkbenchMeta;
   options?: ReactNode;
   actions: ReactNode;
@@ -110,6 +111,7 @@ export function Workbench({
   outputPlaceholder,
   status,
   error,
+  errorAction,
   meta,
   options,
   actions,
@@ -166,6 +168,8 @@ export function Workbench({
     },
     [],
   );
+
+  const errorDetail = error ? [formatLocation(error), error.hint].filter(Boolean).join(' · ') : '';
 
   const copyOutput = async () => {
     const value = copyValue ?? outputValue;
@@ -307,10 +311,11 @@ export function Workbench({
       {error ? (
         <div className="error-strip" role="alert">
           <X className="icon" aria-hidden="true" />
-          <div>
+          <div className="error-strip__copy">
             <strong>{error.message}</strong>
-            {formatLocation(error) ? <span>{formatLocation(error)}</span> : null}
+            {errorDetail ? <span>{errorDetail}</span> : null}
           </div>
+          {errorAction}
         </div>
       ) : null}
 

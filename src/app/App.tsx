@@ -6,6 +6,7 @@ import { useHashRoute } from '../hooks/useHashRoute';
 import { useTheme, type ThemePreference } from '../hooks/useTheme';
 import { CommandPalette } from '../components/CommandPalette';
 import { IconButton, Kbd } from '../components/Controls';
+import { HomePage } from '../components/HomePage';
 
 const toolComponents = {
   json: lazy(() => import('../tools/json/JsonTool')),
@@ -27,15 +28,13 @@ function themeLabel(preference: ThemePreference): string {
 }
 
 export default function App() {
-  const { toolId, navigate } = useHashRoute();
+  const { route, navigate } = useHashRoute();
   const { preference, cycleTheme } = useTheme();
   const [commandOpen, setCommandOpen] = useState(false);
-  const currentTool = getTool(toolId);
-  const CurrentTool = toolComponents[toolId];
 
   useEffect(() => {
-    document.title = `${currentTool.title} · Dev Toolbox`;
-  }, [currentTool.title]);
+    document.title = route === 'home' ? 'Dev Toolbox · 开发者工具箱' : `${getTool(route).title} · Dev Toolbox`;
+  }, [route]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -48,10 +47,27 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
+  if (route === 'home') {
+    return (
+      <>
+        <HomePage
+          themeLabel={themeLabel(preference)}
+          themeIcon={themeIcon(preference)}
+          onCycleTheme={cycleTheme}
+          onSelectTool={navigate}
+        />
+        <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} onSelect={navigate} />
+      </>
+    );
+  }
+
+  const currentTool = getTool(route);
+  const CurrentTool = toolComponents[route];
+
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <a className="brand" href="#/json" aria-label="Dev Toolbox 首页">
+        <a className="brand" href="#/" aria-label="返回 Dev Toolbox 首页">
           <span className="brand__mark" aria-hidden="true">
             <Sparkles className="icon" />
           </span>
@@ -69,8 +85,8 @@ export default function App() {
               <a
                 key={tool.id}
                 href={tool.path}
-                className={`sidebar-link ${tool.id === toolId ? 'sidebar-link--active' : ''}`}
-                aria-current={tool.id === toolId ? 'page' : undefined}
+                className={`sidebar-link ${tool.id === route ? 'sidebar-link--active' : ''}`}
+                aria-current={tool.id === route ? 'page' : undefined}
                 title={tool.title}
                 onClick={() => navigate(tool.id)}
               >
@@ -100,12 +116,12 @@ export default function App() {
 
       <div className="app-main">
         <header className="topbar">
-          <div className="mobile-brand">
+          <a className="mobile-brand" href="#/" aria-label="返回 Dev Toolbox 首页">
             <span className="brand__mark" aria-hidden="true">
               <Sparkles className="icon" />
             </span>
             <strong>Dev Toolbox</strong>
-          </div>
+          </a>
 
           <div className="topbar__context">
             <span className="topbar__category">{currentTool.category}</span>
@@ -135,8 +151,8 @@ export default function App() {
               <a
                 key={tool.id}
                 href={tool.path}
-                className={tool.id === toolId ? 'is-active' : ''}
-                aria-current={tool.id === toolId ? 'page' : undefined}
+                className={tool.id === route ? 'is-active' : ''}
+                aria-current={tool.id === route ? 'page' : undefined}
               >
                 <Icon className="icon" aria-hidden="true" />
                 {tool.navLabel}
@@ -160,11 +176,7 @@ export default function App() {
         </main>
       </div>
 
-      <CommandPalette
-        open={commandOpen}
-        onOpenChange={setCommandOpen}
-        onSelect={(nextTool) => navigate(nextTool)}
-      />
+      <CommandPalette open={commandOpen} onOpenChange={setCommandOpen} onSelect={navigate} />
     </div>
   );
 }

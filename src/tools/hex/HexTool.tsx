@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { ArrowLeftRight, Binary, ShieldCheck } from 'lucide-react';
+import { ArrowLeftRight, Binary, RefreshCw, ShieldCheck } from 'lucide-react';
 import { Button, SegmentedControl, SelectField, SwitchField } from '../../components/Controls';
 import { ToolHeader, Workbench } from '../../components/Workbench';
 import { usePersistentPreference } from '../../hooks/usePersistentPreference';
 import { useToolTask } from '../../hooks/useToolTask';
 import type { HexSeparator, TextCharset } from './encodingTransform';
 import type { HexWorkerRequest } from '../../workers/protocol';
+import type { SerializedError } from '../../lib/errors';
 
 const createHexWorker = () =>
   new Worker(new URL('../../workers/hex.worker.ts', import.meta.url), { type: 'module' });
@@ -14,6 +15,15 @@ type Direction = 'decode' | 'encode';
 
 function isCharset(value: unknown): value is TextCharset {
   return value === 'utf-8' || value === 'gbk' || value === 'gb18030';
+}
+
+function charsetActionFor(
+  error: SerializedError | undefined,
+  isDecode: boolean,
+): { value: TextCharset; label: string } | undefined {
+  if (!isDecode || !error?.action || error.action.kind !== 'charset') return undefined;
+  if (!isCharset(error.action.value)) return undefined;
+  return { value: error.action.value, label: error.action.label };
 }
 function isSeparator(value: unknown): value is HexSeparator {
   return value === 'none' || value === 'space' || value === 'newline';
@@ -39,12 +49,26 @@ export default function HexTool() {
   const task = useToolTask<HexWorkerRequest>(createHexWorker);
   const isDecode = direction === 'decode';
 
+  const charsetAction = charsetActionFor(task.error, isDecode);
+
   const run = async () => {
     await task.execute({
       kind: 'hex',
       action: direction,
       input,
       charset,
+      uppercase,
+      separator,
+    });
+  };
+
+  const applyCharset = (next: TextCharset) => {
+    setCharset(next);
+    void task.execute({
+      kind: 'hex',
+      action: 'decode',
+      input,
+      charset: next,
       uppercase,
       separator,
     });
@@ -82,6 +106,18 @@ export default function HexTool() {
         outputPlaceholder={isDecode ? '解码后的文本会显示在这里' : '转换后的 Hex 字节会显示在这里'}
         status={task.status}
         error={task.error}
+        errorAction={
+          charsetAction ? (
+            <button
+              type="button"
+              className="error-strip__action"
+              onClick={() => applyCharset(charsetAction.value)}
+            >
+              <RefreshCw className="icon" aria-hidden="true" />
+              {charsetAction.label}
+            </button>
+          ) : undefined
+        }
         meta={task.meta}
         inputLineWrapping
         outputLineWrapping
