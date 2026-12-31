@@ -3,7 +3,7 @@
 ## Source of truth
 - Status: Active
 - Date: 2026-12-29
-- Product surfaces: browser-based developer toolbox with a console home and five focused workspaces (JSON, SQL, XML, Hex/charset, and Cron), served as a static GitHub Pages site.
+- Product surfaces: browser-based developer toolbox with a console home and six focused workspaces (JSON, SQL, XML, Hex/charset, network diagnostics, and Cron), served as a static GitHub Pages site.
 - Evidence reviewed: product brief, open-source references, browser constraints, and repository state before implementation.
 
 ## Brand
@@ -12,17 +12,17 @@
 - Avoid: generic purple gradients, glassmorphism, neon glow, oversized rounded cards, decorative emoji, and gratuitous motion.
 
 ## Product goals
-- Goals: make JSON, SQL, XML, Hex/charset conversion, and Cron schedule analysis fast, safe, and pleasant to use every day.
+- Goals: make JSON, SQL, XML, Hex/charset conversion, network diagnostics command generation, and Cron schedule analysis fast, safe, and pleasant to use every day.
 - Non-goals: accounts, cloud sync, history, file upload, server-side processing, offline installation, and runtime plugins.
 - Success signals: a first-time visitor can identify and run a tool in seconds; repeated users can switch tools and execute with the keyboard.
 
 ## Personas and jobs
 - Primary persona: a developer working on a desktop browser who frequently inspects structured text, byte encodings, and scheduled jobs.
-- Jobs: format or minify text without corrupting data; understand errors at a precise location; inspect future Cron runs; copy the result confidently.
+- Jobs: format or minify text without corrupting data; understand errors at a precise location; generate outbound and return network test commands; inspect future Cron runs; copy the result confidently.
 
 ## Information architecture
-- Persistent tool navigation with JSON, SQL, XML, Hex/charset, and Cron workspaces.
-- Hash routes: `#/json`, `#/sql`, `#/xml`, `#/hex`, `#/cron`.
+- Persistent tool navigation with JSON, SQL, XML, Hex/charset, network diagnostics, and Cron workspaces.
+- Hash routes: `#/json`, `#/sql`, `#/xml`, `#/hex`, `#/network`, `#/cron`.
 - The console header provides a direct GitHub repository link without leaving the static-site model.
 - Command search is available from every workspace through `Ctrl/Cmd+K`.
 - Each workspace's primary action runs with `Ctrl/Cmd+Enter`; the shortcut is inactive while a dialog is open.
@@ -44,10 +44,11 @@
 - Motion: 120ms micro-feedback, 180ms state changes, 240ms overlays; smooth deceleration, no bounce.
 
 ## Components
-- Console home: full-width header, GitHub repository link, centered search hero, filter chips, and five tool cards with restrained hover elevation.
+- Console home: full-width header, GitHub repository link, centered search hero, filter chips, and six tool cards with restrained hover elevation.
 - App shell: sidebar at desktop, icon rail at medium widths, top switcher on mobile.
 - Workbench: options bar, paired input/output editors, status strip, primary and secondary actions.
 - Cron workbench: compact expression editor, preset strip, schedule summary, field breakdown, and timezone-aware upcoming run list.
+- Network workbench: outbound/return endpoint cards, platform and probe options, command cards with explicit copy actions, stale/error states, and an external node-directory reference. It generates commands only and never performs a probe.
 - Editor: CodeMirror 6 with shared theme, language highlighting, read-only mode, search, and focus styling.
 - Controls: button, segmented control, select, switch, icon button, badge, inline error, command dialog, toast-free copy feedback.
 - Every component documents hover, focus-visible, pressed, disabled, loading, success, error, and stale states through tokens.
@@ -62,8 +63,8 @@
 - `>= 1024px`: 224px navigation sidebar and split workbench.
 - `769–1023px`: 72px icon rail.
 - `<= 768px`: top mobile header and horizontally arranged tool tabs; console cards collapse to one column.
-- `< 960px`: input/output become tabs rather than side-by-side panels; Cron result panels stack.
-- Console tool grid: 5 columns above 1180px, 3 columns at 1081–1180px, 2 columns at 769–1080px, 1 column at 768px and below.
+- `< 960px`: input/output become tabs rather than side-by-side panels; Cron and network result panels stack.
+- Console tool grid: 3 columns above 1080px, 2 columns at 769–1080px, 1 column at 768px and below.
 - Editors must never cause page-level horizontal overflow.
 
 ## Interaction states

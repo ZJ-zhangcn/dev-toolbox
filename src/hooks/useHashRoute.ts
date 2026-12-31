@@ -4,7 +4,7 @@ import type { ToolId } from '../app/types';
 export type HashRoute = ToolId | 'home';
 
 function parseHash(): HashRoute {
-  const match = window.location.hash.match(/^#\/(json|sql|xml|hex|cron)(?:\/|$)/);
+  const match = window.location.hash.match(/^#\/(json|sql|xml|hex|network|cron)(?:\/|$)/);
   return (match?.[1] as ToolId | undefined) ?? 'home';
 }
 

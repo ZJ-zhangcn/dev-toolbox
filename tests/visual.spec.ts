@@ -54,6 +54,21 @@ async function prepareHome(page: Page, theme: 'light' | 'dark') {
   await page.goto('/');
   await page.evaluate(() => document.fonts.ready);
 }
+
+async function prepareNetwork(page: Page, theme: 'light' | 'dark') {
+  await page.addInitScript((value) => {
+    localStorage.setItem('dev-toolbox:theme', value);
+    localStorage.setItem('dev-toolbox:network-local-platform', JSON.stringify('windows'));
+    localStorage.setItem('dev-toolbox:network-target-platform', JSON.stringify('linux'));
+    localStorage.setItem('dev-toolbox:network-count', JSON.stringify(4));
+    localStorage.setItem('dev-toolbox:network-timeout', JSON.stringify(5));
+  }, theme);
+  await page.goto('/#/network');
+  await page.evaluate(() => document.fonts.ready);
+  await page.getByRole('button', { name: '示例' }).click();
+  await expect(page.locator('.status-bar')).toContainText('命令已生成');
+  await page.evaluate(() => document.fonts.ready);
+}
 test('JSON workbench light desktop', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await prepareJson(page, 'light');
@@ -143,4 +158,22 @@ test('Cron workbench light mobile', async ({ page }) => {
   await prepareCron(page, 'light');
   await page.locator('.cron-result-grid').scrollIntoViewIfNeeded();
   await expect(page).toHaveScreenshot('cron-mobile.png');
+});
+test('Network workbench light desktop', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await prepareNetwork(page, 'light');
+  await expect(page).toHaveScreenshot('network-light.png');
+});
+
+test('Network workbench dark desktop', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await prepareNetwork(page, 'dark');
+  await expect(page).toHaveScreenshot('network-dark.png');
+});
+
+test('Network workbench light mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await prepareNetwork(page, 'light');
+  await page.locator('.network-result-grid').scrollIntoViewIfNeeded();
+  await expect(page).toHaveScreenshot('network-mobile.png');
 });

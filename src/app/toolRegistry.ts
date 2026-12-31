@@ -1,4 +1,4 @@
-import { Binary, Braces, CalendarClock, CodeXml, Database } from 'lucide-react';
+import { Binary, Braces, CalendarClock, CodeXml, Database, Network } from 'lucide-react';
 import type { ToolDefinition, ToolId } from './types';
 
 export const tools: ToolDefinition[] = [
@@ -61,6 +61,21 @@ export const tools: ToolDefinition[] = [
     navHint: 'Hex · GBK · GB18030',
     icon: Binary,
     loader: () => import('../tools/hex/HexTool'),
+  },
+  {
+    id: 'network',
+    path: '#/network',
+    category: '网络',
+    title: '网络诊断',
+    description: '生成 Ping、TCP Ping 与路由追踪命令，分别覆盖去程和回程测试。',
+    keywords: ['ping', 'tcping', 'tcp ping', 'tracert', 'traceroute', 'mtr', '网络', '诊断', '连通性', '延迟', '丢包', '端口', '去程', '回程'],
+    aliases: ['网络诊断', 'ping测试', 'tcp ping', 'tcping', '端口检测', '路由追踪', 'tracert', 'traceroute', 'mtr', '去程', '回程', 'wangluo', 'qutong', 'huicheng'],
+    accepts: '目标地址、端口与本机公网地址',
+    produces: '去程与回程测试命令',
+    navLabel: '网络',
+    navHint: 'Ping · TCP · 去程/回程',
+    icon: Network,
+    loader: () => import('../tools/network/NetworkTool'),
   },
   {
     id: 'cron',

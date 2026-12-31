@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { ArrowRight, Binary, Braces, CalendarClock, GitBranch, LayoutGrid, Search, ShieldCheck, Sparkles, X } from 'lucide-react';
+import { ArrowRight, Binary, Braces, CalendarClock, GitBranch, LayoutGrid, Network, Search, ShieldCheck, Sparkles, X } from 'lucide-react';
 import { searchTools, tools } from '../app/toolRegistry';
 import type { ToolDefinition, ToolId } from '../app/types';
 import { IconButton, Kbd } from './Controls';
@@ -21,6 +21,7 @@ const categoryFilters: Array<{
   { value: '全部', label: '全部工具', icon: LayoutGrid },
   { value: '数据', label: '数据格式', icon: Braces },
   { value: '编码', label: '字符编码', icon: Binary },
+  { value: '网络', label: '网络诊断', icon: Network },
   { value: '时间', label: '时间调度', icon: CalendarClock },
 ];
 
@@ -32,6 +33,7 @@ function catalogTitle(query: string, category: CategoryFilter): string {
   if (query.trim()) return '搜索结果';
   if (category === '数据') return '数据格式工具';
   if (category === '编码') return '字符编码工具';
+  if (category === '网络') return '网络诊断工具';
   if (category === '时间') return '时间调度工具';
   return '全部工具';
 }
@@ -136,7 +138,7 @@ export function HomePage({ themeLabel, themeIcon, onCycleTheme, onSelectTool }: 
           <section className="console-hero" aria-labelledby="console-title">
             <span className="eyebrow console-hero__eyebrow">LOCAL-FIRST WORKSPACE</span>
             <h1 id="console-title">开发者工具箱</h1>
-            <p>格式化、压缩、编码转换与 Cron 解析，在浏览器内即刻完成。</p>
+            <p>格式化、压缩、编码转换、Cron 解析与网络诊断，在浏览器内即刻完成。</p>
 
             <div className="console-search">
               <Search className="icon console-search__icon" aria-hidden="true" />
@@ -154,7 +156,7 @@ export function HomePage({ themeLabel, themeIcon, onCycleTheme, onSelectTool }: 
                     onSelectTool(results[0].id);
                   }
                 }}
-                placeholder="搜索 JSON、SQL、XML、Hex、Cron…"
+                placeholder="搜索 JSON、SQL、XML、Hex、Cron、网络…"
                 aria-label="搜索工具控制台"
                 autoComplete="off"
                 spellCheck={false}
@@ -257,7 +259,7 @@ export function HomePage({ themeLabel, themeIcon, onCycleTheme, onSelectTool }: 
                   <Search className="icon" aria-hidden="true" />
                 </span>
                 <strong>没有匹配的工具</strong>
-                <span>试试“JSON”“SQL”“GBK”或切换分类。</span>
+                <span>试试“JSON”“SQL”“GBK”“Ping”或切换分类。</span>
                 <button type="button" className="text-action" onClick={resetFilters}>
                   清除筛选
                 </button>

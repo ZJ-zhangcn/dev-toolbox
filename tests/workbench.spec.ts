@@ -26,7 +26,7 @@ test('home console stays at the root, filters tools, and opens a workbench', asy
   await page.goto('/');
   await expect(page).not.toHaveURL(/#\/json$/);
   await expect(page.getByRole('heading', { name: '开发者工具箱', level: 1 })).toBeVisible();
-  await expect(page.locator('.tool-card')).toHaveCount(5);
+  await expect(page.locator('.tool-card')).toHaveCount(6);
   await expect(page.getByRole('link', { name: '打开 GitHub 仓库' })).toHaveAttribute(
     'href',
     'https://github.com/ZJ-zhangcn/dev-toolbox',
@@ -62,6 +62,60 @@ test('home console stays at the root, filters tools, and opens a workbench', asy
   await expect(page.getByRole('heading', { name: 'Cron 表达式', level: 1 })).toBeVisible();
 });
 
+test('Network generates outbound and return commands without sending requests', async ({ page }) => {
+  const requests = new Set<string>();
+  page.on('request', (request) => requests.add(new URL(request.url()).origin));
+  await page.goto('/');
+
+  const homeSearch = page.getByRole('textbox', { name: '搜索工具控制台' });
+  await homeSearch.fill('ping');
+  await expect(page.locator('.tool-card')).toHaveCount(1);
+  await expect(page.getByRole('link', { name: /网络诊断/ })).toBeVisible();
+  await homeSearch.press('Enter');
+  await expect(page).toHaveURL(/#\/network$/);
+  await expect(page.getByRole('heading', { name: '网络诊断', level: 1 })).toBeVisible();
+
+  const nodeDirectory = page.getByRole('link', { name: /Zstatic CDN 三网节点目录/ });
+  await expect(nodeDirectory).toHaveAttribute('href', 'https://www.zstaticcdn.com');
+  await expect(nodeDirectory).toHaveAttribute('target', '_blank');
+
+  const targetHost = page.getByLabel('目标主机');
+  await targetHost.fill('he-ct-v4.ip.zstaticcdn.com:80');
+  await targetHost.press('Tab');
+  await expect(targetHost).toHaveValue('he-ct-v4.ip.zstaticcdn.com');
+  await expect(page.getByLabel('目标端口')).toHaveValue('80');
+  await page.getByLabel('本机公网地址').fill('203.0.113.10');
+  await page.getByLabel('回程端口').fill('22');
+
+  await page.keyboard.press('ControlOrMeta+Enter');
+  await expect(page.locator('.status-bar')).toContainText('命令已生成');
+
+  const outbound = page.locator('.network-route-panel--outbound');
+  await expect(outbound).toContainText('ping -n 4 -w 5000 he-ct-v4.ip.zstaticcdn.com');
+  await expect(outbound).toContainText(
+    'Test-NetConnection -ComputerName he-ct-v4.ip.zstaticcdn.com -Port 80',
+  );
+  await expect(outbound).toContainText('tracert -d -h 30 -w 5000 he-ct-v4.ip.zstaticcdn.com');
+
+  const returnPath = page.locator('.network-route-panel--return');
+  await expect(returnPath).toContainText('ping -c 4 -W 5 203.0.113.10');
+  await expect(returnPath).toContainText('nc -vz -w 5 203.0.113.10 22');
+  await expect(returnPath).toContainText('traceroute -n -m 30 -w 5 203.0.113.10');
+  await expect(returnPath).toContainText('mtr -n -r -c 4 203.0.113.10');
+
+  await targetHost.fill('bad host');
+  await expect(page.getByText('命令已过期')).toBeVisible();
+  await page.getByRole('button', { name: '生成命令' }).click();
+  const alert = page.getByRole('alert');
+  await expect(alert).toContainText('目标主机格式无效');
+  await expect(alert).toContainText('字段：目标主机');
+
+  const storage = await page.evaluate(() => JSON.stringify({ ...localStorage }));
+  expect(storage).not.toContain('he-ct-v4.ip.zstaticcdn.com');
+  expect(storage).not.toContain('203.0.113.10');
+  expect(storage).not.toContain('bad host');
+  expect([...requests]).toEqual([new URL(page.url()).origin]);
+});
 test('Cron parses schedules, previews timezones, and reports field errors', async ({ page }) => {
   await page.goto('/#/cron');
   await expect(page.getByRole('heading', { name: 'Cron 表达式', level: 1 })).toBeVisible();

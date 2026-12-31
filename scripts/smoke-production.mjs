@@ -25,6 +25,7 @@ const routes = [
   ['#/sql', 'SQL 工作台'],
   ['#/xml', 'XML 工作台'],
   ['#/hex', 'Hex 与字符编码'],
+  ['#/network', '网络诊断'],
   ['#/cron', 'Cron 表达式'],
 ];
 
@@ -50,7 +51,7 @@ try {
   }
 
   const cardCount = await page.locator('.tool-card').count();
-  if (cardCount !== 5) throw new Error(`Unexpected production tool card count: ${cardCount}`);
+  if (cardCount !== 6) throw new Error(`Unexpected production tool card count: ${cardCount}`);
 
   const repoHref = await page.getByRole('link', { name: '打开 GitHub 仓库' }).getAttribute('href');
   if (repoHref !== 'https://github.com/ZJ-zhangcn/dev-toolbox') {
@@ -62,6 +63,30 @@ try {
     await page.getByRole('heading', { name: heading, level: 1 }).waitFor();
   }
 
+  await page.goto(`${baseUrl}/#/network`, { waitUntil: 'networkidle' });
+  const nodeDirectoryHref = await page
+    .getByRole('link', { name: /Zstatic CDN 三网节点目录/ })
+    .getAttribute('href');
+  if (nodeDirectoryHref !== 'https://www.zstaticcdn.com') {
+    throw new Error(`Unexpected production node directory link: ${nodeDirectoryHref}`);
+  }
+  await page.getByRole('button', { name: '示例' }).click();
+  await page.locator('.status-bar').getByText('命令已生成').waitFor();
+  const outboundText = await page.locator('.network-route-panel--outbound').innerText();
+  const returnText = await page.locator('.network-route-panel--return').innerText();
+
+  if (
+    !outboundText.includes('ping -n 4 -w 5000 example.com') ||
+    !outboundText.includes('Test-NetConnection -ComputerName example.com -Port 443')
+  ) {
+    throw new Error(`Unexpected production outbound network commands: ${outboundText}`);
+  }
+  if (
+    !returnText.includes('ping -c 4 -W 5 203.0.113.10') ||
+    !returnText.includes('nc -vz -w 5 203.0.113.10 22')
+  ) {
+    throw new Error(`Unexpected production return network commands: ${returnText}`);
+  }
   await page.goto(`${baseUrl}/#/hex`, { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: '示例' }).click();
   await page.getByRole('button', { name: '解码为文本' }).click();
